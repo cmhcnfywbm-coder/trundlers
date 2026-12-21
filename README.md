@@ -15,7 +15,7 @@ There are eight jobs: Climber, Glider, Popper, Stopper, Builder, Tunneler, Delve
 - Arrow keys, `A` and `D`, the screen edges, a right-drag, a finger drag or the mini map scroll the view.
 - `Esc` opens the menu to restart or give up.
 
-There are 46 levels across six ratings: Breezy, Knotty, Gnarly, Havoc, Quest and Dino. Quest levels are long journeys, each needing most of the eight jobs. Dino levels are islands in a sea of lava, prowled by dinosaurs that eat trundlers, with plenty of every job and more than one way to win. Clearing a level unlocks the next in its rating, and the first level of every rating is open from the start. Progress is saved in the browser. Add `?all` to the URL to unlock every level.
+There are 52 levels across seven ratings: Breezy, Knotty, Gnarly, Havoc, Quest, Dino and Deep. Quest levels are long journeys, each needing most of the eight jobs. Dino levels are islands in a sea of lava, prowled by dinosaurs that eat trundlers, with plenty of every job and more than one way to win. Deep levels are caves several screens tall, a honeycomb of chambers with many routes from the top left to the bottom right. Clearing a level unlocks the next in its rating, and the first level of every rating is open from the start. Progress is saved in the browser. Add `?all` to the URL to unlock every level.
 
 ## Development
 
@@ -31,6 +31,7 @@ Tools for designing levels:
 
 - `node tools/verify-levels.mjs [id ...]` replays solutions and checks that doing nothing loses.
 - `node tools/trace.mjs <id> --who 0,1` prints creatures' state changes while a solution plays.
+- `node tools/explore.mjs <id>` plays a level semi-randomly for a minute and reports how many different routes win and the shortest win for each, which shows up both dull levels and cheap tricks.
 - `node tools/render-level.mjs <id> out.png --final --trace` draws a level, the paths taken and the terrain left behind.
 
 ## Forking and moving progress

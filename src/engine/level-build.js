@@ -14,9 +14,12 @@ import {noise1, noise2} from './rng.js';
 //   {..., under: true}                                   (paints only into air)
 //   {..., oneway: 'left' | 'right'}                      (marks existing terrain)
 //
+// A level is one screen tall unless it sets `height`. With `cave: true`, its
+// hollows get a dim back wall of whatever they were carved from.
+//
 // The 'steel' material is indestructible.
 
-function shapeOf(op) {
+function shapeOf(op, h) {
   if (op.rect) {
     const [x, y, w, h] = op.rect;
     return {x0: x, y0: y, x1: x + w - 1, y1: y + h - 1, test: () => true};
@@ -89,7 +92,7 @@ function shapeOf(op) {
       x0: gx0,
       y0: Math.floor(top - amp),
       x1: gx1 - 1,
-      y1: LEVEL_H - 1,
+      y1: h - 1,
       test: (x, y) => y >= top + Math.round((noise1(x * freq, seed) - 0.5) * 2 * amp),
     };
   }
@@ -110,14 +113,16 @@ function onArrow(x, y, dir) {
 
 export function buildLevel(def) {
   const w = def.width;
-  const h = LEVEL_H;
+  const h = def.height ?? LEVEL_H;
   const terrain = new Terrain(w, h);
   const theme = THEMES[def.theme] ?? THEMES.meadow;
   const matNames = Object.keys(MATERIALS);
   const mat = new Uint8Array(w * h);
+  // What a cave level's hollows were carved from, for drawing their back walls.
+  const carved = def.cave ? new Uint8Array(w * h) : null;
 
   for (const op of def.terrain) {
-    const s = shapeOf(op);
+    const s = shapeOf(op, h);
     const x0 = Math.max(0, s.x0);
     const x1 = Math.min(w - 1, s.x1);
     const y0 = Math.max(0, s.y0);
@@ -135,6 +140,9 @@ export function buildLevel(def) {
         }
         const i = y * w + x;
         if (op.erase) {
+          if (carved && mat[i] > 0) {
+            carved[i] = mat[i];
+          }
           terrain.kind[i] = AIR;
           mat[i] = 0;
         } else if (op.oneway) {
@@ -144,6 +152,9 @@ export function buildLevel(def) {
         } else if (!op.under || terrain.kind[i] === AIR) {
           terrain.kind[i] = kind;
           mat[i] = mIndex + 1;
+          if (carved && kind !== STEEL) {
+            carved[i] = mIndex + 1;
+          }
         }
       }
     }
@@ -194,7 +205,20 @@ export function buildLevel(def) {
     }
   }
 
-  return {terrain, theme, brickColor: pack(theme.brick), brickShade: pack(scale(theme.brick, 0.7))};
+  let back = null;
+  if (carved) {
+    back = new Uint32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const m = carved[y * w + x];
+        if (m > 0) {
+          back[y * w + x] = pack(scale(mix(MATERIALS[matNames[m - 1]].color(x, y), theme.cave ?? [90, 80, 130], 0.45), 0.3));
+        }
+      }
+    }
+  }
+
+  return {terrain, back, theme, brickColor: pack(theme.brick), brickShade: pack(scale(theme.brick, 0.7))};
 }
 
 export {unpack};

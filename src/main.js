@@ -1,4 +1,4 @@
-import {SCREEN_W, SCREEN_H} from './engine/constants.js';
+import {SCREEN_W, SCREEN_H, VIEW_H} from './engine/constants.js';
 import {buildSprites} from './render/sprites.js';
 import {Audio} from './audio/audio.js';
 import {RATINGS} from './levels/index.js';
@@ -223,8 +223,12 @@ class App {
         e.preventDefault();
         if (this.screen.camX != null && this.screen.game) {
           const g = this.screen.game;
-          const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-          this.screen.camX = Math.max(0, Math.min(g.w - 320, this.screen.camX + d * 0.25));
+          if (g.h > VIEW_H && !e.shiftKey) {
+            this.screen.moveCamera(this.screen.camX + e.deltaX * 0.25, this.screen.camY + e.deltaY * 0.25);
+          } else {
+            const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            this.screen.moveCamera(this.screen.camX + d * 0.25, this.screen.camY);
+          }
         }
       },
       {passive: false},

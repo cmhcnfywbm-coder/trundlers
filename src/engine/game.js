@@ -42,6 +42,7 @@ export class Game {
     this.def = def;
     const built = buildLevel(def);
     this.terrain = built.terrain;
+    this.back = built.back;
     this.theme = built.theme;
     this.brickColor = built.brickColor;
     this.brickShade = built.brickShade;

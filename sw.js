@@ -24,6 +24,7 @@ const FILES = [
   'src/engine/rng.js',
   'src/engine/terrain.js',
   'src/levels/breezy.js',
+  'src/levels/deep.js',
   'src/levels/dino.js',
   'src/levels/gnarly.js',
   'src/levels/havoc.js',

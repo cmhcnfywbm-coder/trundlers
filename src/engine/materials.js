@@ -308,6 +308,7 @@ export const THEMES = {
     brick: hex('#ffd9a0'),
     water: {deep: '#8f1d05', surface: '#ff6a1a', foam: '#ffd34a'},
     lava: true,
+    cave: [150, 50, 30],
     music: 2,
   },
   ember: {
@@ -316,6 +317,7 @@ export const THEMES = {
     brick: hex('#d9d2c6'),
     water: {deep: '#8f1d05', surface: '#ff6a1a', foam: '#ffd34a'},
     lava: true,
+    cave: [120, 40, 30],
     music: 4,
   },
 };

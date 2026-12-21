@@ -121,6 +121,13 @@ test('a tunnel under a dinosaur is safe', () => {
   assert.equal(res.saved, 1);
 });
 
+test('a tall level goes on below the first screen', () => {
+  const def = flat({height: 320, terrain: [{rect: [0, 300, 640, 20], m: 'earth'}], entrances: [{x: 30, y: 250}], exits: [{x: 200, y: 299}]});
+  const {res} = history(def, []);
+  assert.equal(res.game.h, 320);
+  assert.equal(res.saved, 1);
+});
+
 test('release rate maps to arrival gaps', () => {
   assert.equal(releaseInterval(99), 4);
   assert.equal(releaseInterval(1), 53);

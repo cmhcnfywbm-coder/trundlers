@@ -1,6 +1,6 @@
 import {SCREEN_W, SCREEN_H, VIEW_W, VIEW_H, TICK_MS, SKILLS, SKILL_NAMES, SKILL_HELP} from '../engine/constants.js';
 import {Game, creatureLabel} from '../engine/game.js';
-import {Renderer, PANEL, BUTTONS} from '../render/renderer.js';
+import {Renderer, PANEL, BUTTONS, backWall} from '../render/renderer.js';
 import {FW, FH, AX, AY, SKILL_ICONS} from '../render/sprites.js';
 import {drawDino} from '../render/dino-sprites.js';
 import {drawText, drawOutlined, textWidth, wrap} from '../render/font.js';
@@ -198,12 +198,12 @@ export class SelectScreen extends MenuScreen {
     const app = this.app;
     this.buttons = [];
     RATINGS.forEach((r, i) => {
-      const b = new Button(r.name.toUpperCase(), 5 + i * 52, 22, () => {
+      const b = new Button(r.name.toUpperCase(), 4 + i * 45, 22, () => {
         this.rating = i;
         app.settings.rating = i;
         app.saveSettings();
         this.build();
-      }, {w: 50, align: 'left'});
+      }, {w: 43, align: 'left'});
       b.tab = i;
       this.buttons.push(b);
     });
@@ -284,16 +284,20 @@ export class BriefScreen extends MenuScreen {
     this.preview = levelPreview(g, app.sprites);
     const pw = this.preview.width;
     const ph = this.preview.height;
-    this.previewH = Math.min(64, Math.round((ph * 304) / pw));
+    // A tall level's preview stands on the left, with the rest beside it.
+    this.tall = ph > VIEW_H;
+    this.previewH = this.tall ? 104 : Math.min(64, Math.round((ph * 304) / pw));
+    this.previewW = this.tall ? Math.min(164, Math.round((pw * 104) / ph)) : 304;
     // The stats take two rows under the preview, and the hint goes below them.
-    this.hintY = 40 + this.previewH + 8 + 20;
+    this.hintY = this.tall ? 92 : 40 + this.previewH + 8 + 20;
+    const hintX = this.tall ? this.previewW + 8 + (SCREEN_W - this.previewW - 8) / 2 : SCREEN_W / 2;
     this.buttons = [
       new Button('BACK', 80, 182, () => app.go(new SelectScreen(app)), {w: 70}),
       new Button("LET'S GO!", 240, 182, () => this.start(), {w: 90}),
     ];
     // The hint gives the trick away, so it waits until asked for.
     if (this.def.hint && !app.hintsShown.has(this.def.id)) {
-      this.hintButton = new Button('SHOW HINT', SCREEN_W / 2, this.hintY + 1, () => this.showHint(), {w: 80, key: 'h'});
+      this.hintButton = new Button('SHOW HINT', hintX, this.hintY + 1, () => this.showHint(), {w: 80, key: 'h'});
       this.buttons.push(this.hintButton);
     }
     this.focus = 1;
@@ -333,16 +337,17 @@ export class BriefScreen extends MenuScreen {
     const scale = textWidth(d.name, {scale: 2}) <= 300 ? 2 : 1;
     drawText(ctx, d.name, SCREEN_W / 2, 18, '#ffd34a', {align: 'center', scale, shadow: '#000'});
 
-    const sw = 304;
+    const sw = this.previewW;
     const sh = this.previewH;
-    const sx = (SCREEN_W - sw) / 2;
+    const sx = this.tall ? 8 : (SCREEN_W - sw) / 2;
     ctx.fillStyle = '#000';
     ctx.fillRect(sx - 1, 39, sw + 2, sh + 2);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.preview, sx, 40, sw, sh);
     ctx.imageSmoothingEnabled = false;
 
-    let y = 40 + sh + 8;
+    const left = this.tall ? sx + sw : 0;
+    let y = this.tall ? 44 : 40 + sh + 8;
     const lines = [
       ['TRUNDLERS', `${d.count}`],
       ['GET HOME', `${d.need}  (${Math.ceil((d.need * 100) / d.count)}%)`],
@@ -350,16 +355,17 @@ export class BriefScreen extends MenuScreen {
       ['TIME', `${d.time} MINUTE${d.time === 1 ? '' : 'S'}`],
     ];
     for (const [i, [k, v]] of lines.entries()) {
-      const x = i % 2 ? 236 : 88;
-      drawText(ctx, k, x, y + (i >> 1) * 10, '#8f97b8', {align: 'right'});
-      drawText(ctx, v, x + 8, y + (i >> 1) * 10, '#f4ead0');
+      const x = this.tall ? left + (SCREEN_W - left) / 2 : i % 2 ? 236 : 88;
+      const row = y + (this.tall ? i : i >> 1) * 10;
+      drawText(ctx, k, x, row, '#8f97b8', {align: 'right'});
+      drawText(ctx, v, x + 8, row, '#f4ead0');
     }
-    y += 20;
+    y += this.tall ? 48 : 20;
     if (this.hintButton) {
       y += 15;
     } else if (d.hint) {
-      for (const line of wrap(d.hint, 290)) {
-        drawText(ctx, line, SCREEN_W / 2, y + 2, '#7be05f', {align: 'center'});
+      for (const line of wrap(d.hint, this.tall ? SCREEN_W - left - 14 : 290)) {
+        drawText(ctx, line, (left + SCREEN_W) / 2, y + 2, '#7be05f', {align: 'center'});
         y += 9;
       }
     }
@@ -397,6 +403,9 @@ function levelPreview(game, sprites) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, t.w, t.h);
   const tc = new OffscreenCanvas(t.w, t.h);
+  if (game.back) {
+    ctx.drawImage(backWall(game), 0, 0);
+  }
   tc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.color.slice().buffer), t.w, t.h), 0, 0);
   for (const e of game.exits) {
     const s = sprites.exit;
@@ -441,7 +450,7 @@ export class PlayScreen {
     this.game = g;
     this.renderer.setGame(g);
     const e = g.entrances[0];
-    this.camX = clamp(this.def.start ?? e.x - VIEW_W / 2, 0, Math.max(0, g.w - VIEW_W));
+    this.moveCamera(this.def.start ?? e.x - VIEW_W / 2, e.y - VIEW_H / 3);
     this.selected = SKILLS.find(s => g.skills[s] > 0) ?? SKILLS[0];
     this.paused = false;
     this.fast = false;
@@ -455,6 +464,11 @@ export class PlayScreen {
     this.pressed = null;
     this.time = 0;
     this.app.audio.playSong(g.theme.music);
+  }
+
+  moveCamera(x, y) {
+    this.camX = clamp(x, 0, Math.max(0, this.game.w - VIEW_W));
+    this.camY = clamp(y, 0, Math.max(0, this.game.h - VIEW_H));
   }
 
   // #region Input
@@ -481,8 +495,11 @@ export class PlayScreen {
           touch,
           p,
           startX: e.clientX,
+          startY: e.clientY,
           x: p.x,
+          y: p.y,
           camX: this.camX,
+          camY: this.camY,
           scrolling: false,
           target: touch ? this.pickAt(p, TOUCH_REACH).creature : null,
         });
@@ -495,7 +512,7 @@ export class PlayScreen {
     if (p.y >= (touch ? PANEL.statusY : PANEL.buttonsY)) {
       if (p.x >= PANEL.mapX) {
         this.pointers.set(e.pointerId, {map: true});
-        this.scrollToMap(p.x);
+        this.scrollToMap(p);
         return;
       }
       const b = BUTTONS[Math.floor(p.x / PANEL.buttonW)];
@@ -509,16 +526,19 @@ export class PlayScreen {
   pointerMove(p, e) {
     const t = this.pointers.get(e.pointerId);
     if (t?.map) {
-      this.scrollToMap(p.x);
+      this.scrollToMap(p);
     } else if (t?.view) {
-      if (!t.scrolling && Math.abs(e.clientX - t.startX) > (t.touch ? TOUCH_SLOP_PX : MOUSE_SLOP_PX)) {
+      if (!t.scrolling && Math.hypot(e.clientX - t.startX, this.game.h > VIEW_H ? e.clientY - t.startY : 0) > (t.touch ? TOUCH_SLOP_PX : MOUSE_SLOP_PX)) {
         // Scroll from here, so the view doesn't jump by the slop.
         t.scrolling = true;
         t.x = p.x;
+        t.y = p.y;
         t.camX = this.camX;
+        t.camY = this.camY;
       }
       if (t.scrolling) {
-        this.camX = clamp(t.camX - (p.x - t.x) * (t.touch ? 1 : 2), 0, Math.max(0, this.game.w - VIEW_W));
+        const speed = t.touch ? 1 : 2;
+        this.moveCamera(t.camX - (p.x - t.x) * speed, t.camY - (p.y - t.y) * speed);
       }
     }
   }
@@ -557,7 +577,7 @@ export class PlayScreen {
   }
 
   pickAt(p, reach) {
-    return this.game.pick(Math.round(p.x + this.camX), p.y, this.selected, reach);
+    return this.game.pick(Math.round(p.x + this.camX), Math.round(p.y + this.camY), this.selected, reach);
   }
 
   tryAssign(p, reach) {
@@ -569,10 +589,11 @@ export class PlayScreen {
     }
   }
 
-  scrollToMap(x) {
+  scrollToMap(p) {
     const g = this.game;
-    const wx = ((x - PANEL.mapX) / PANEL.mapW) * g.w;
-    this.camX = clamp(wx - VIEW_W / 2, 0, Math.max(0, g.w - VIEW_W));
+    const wx = ((p.x - PANEL.mapX) / PANEL.mapW) * g.w;
+    const wy = ((p.y - PANEL.mapY) / PANEL.mapH) * g.h;
+    this.moveCamera(wx - VIEW_W / 2, wy - VIEW_H / 2);
   }
 
   press(b) {
@@ -673,13 +694,18 @@ export class PlayScreen {
     let scroll = 0;
     if (app.keys.has('ArrowLeft') || app.keys.has('a') || app.keys.has('A')) scroll -= 1;
     if (app.keys.has('ArrowRight') || app.keys.has('d') || app.keys.has('D')) scroll += 1;
+    let scrollY = 0;
+    if (app.keys.has('ArrowUp') || app.keys.has('w') || app.keys.has('W')) scrollY -= 1;
+    if (app.keys.has('ArrowDown') || app.keys.has('s') || app.keys.has('S')) scrollY += 1;
     if (m.inside && !m.touch && !this.menu && m.y < VIEW_H && this.pointers.size === 0) {
       if (m.x < 4) scroll -= 1;
       if (m.x > VIEW_W - 5) scroll += 1;
+      if (m.y < 4) scrollY -= 1;
+      if (m.y > VIEW_H - 5) scrollY += 1;
     }
-    if (scroll) {
+    if (scroll || scrollY) {
       const speed = app.keys.has('Shift') ? 0.6 : 0.3;
-      this.camX = clamp(this.camX + scroll * dt * speed, 0, Math.max(0, g.w - VIEW_W));
+      this.moveCamera(this.camX + scroll * dt * speed, this.camY + scrollY * dt * speed);
     }
     if (this.held && this.time >= this.held.next) {
       g.setRate(g.rate + this.held.d);
@@ -707,7 +733,7 @@ export class PlayScreen {
 
     this.hover = null;
     if (m.inside && !m.touch && m.y < VIEW_H && !this.menu) {
-      const hit = g.pick(Math.round(m.x + this.camX), m.y, this.selected);
+      const hit = g.pick(Math.round(m.x + this.camX), Math.round(m.y + this.camY), this.selected);
       if (hit.creature) {
         this.hover = hit;
       }
@@ -727,7 +753,7 @@ export class PlayScreen {
     const m = app.mouse;
     const h = this.hover;
     const showCursor = m.inside && !m.touch && m.y < VIEW_H && !this.menu ? {x: Math.floor(m.x), y: Math.floor(m.y)} : null;
-    this.renderer.drawWorld(ctx, this.camX, app.frame, {hover: h?.creature, showCursor});
+    this.renderer.drawWorld(ctx, this.camX, app.frame, {hover: h?.creature, showCursor, camY: this.camY});
     // Menu hotspot.
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(VIEW_W - 13, 1, 12, 10);
@@ -753,6 +779,7 @@ export class PlayScreen {
       pressed: this.pressed,
       frame: app.frame,
       camX: this.camX,
+      camY: this.camY,
     });
     if (g.tick < 40 && !this.menu) {
       drawOutlined(ctx, this.def.name, VIEW_W / 2, 20, '#ffd34a', '#000', {align: 'center'});
@@ -1056,9 +1083,9 @@ export class HelpScreen extends MenuScreen {
         ['P OR SPACE', 'Pause'],
         ['F', 'Fast forward'],
         ['N TWICE', 'Nuke: everyone pops'],
-        ['ARROWS, A D', 'Scroll (SHIFT: faster)'],
+        ['ARROWS, WASD', 'Scroll (SHIFT: faster)'],
         ['SCREEN EDGE', 'Scroll with the mouse'],
-        ['RIGHT DRAG', 'Scroll (or drag a finger)'],
+        ['FINGER DRAG', 'Scroll (mouse: right drag)'],
         ['MINI MAP', 'Click to jump there'],
         ['ESC', 'Menu: restart or give up'],
       ];

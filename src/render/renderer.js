@@ -48,6 +48,7 @@ export class Renderer {
     this.terrainImage = new ImageData(new Uint8ClampedArray(t.color.buffer), t.w, t.h);
     this.terrainCtx.putImageData(this.terrainImage, 0, 0);
     t.takeDirty();
+    this.backCanvas = game.back ? backWall(game) : null;
     this.sky = makeSky(game.theme);
     this.far = makeFar(game.theme, game.def.theme, game.w);
     this.stars = makeStars(game);
@@ -69,7 +70,7 @@ export class Renderer {
 
   // #region World
 
-  drawWorld(ctx, camX, frame, {hover = null, showCursor = null} = {}) {
+  drawWorld(ctx, camX, frame, {hover = null, showCursor = null, camY = 0} = {}) {
     const g = this.game;
     this.syncTerrain();
     ctx.save();
@@ -81,6 +82,13 @@ export class Renderer {
     ctx.drawImage(this.far, Math.round(camX * FAR_DEPTH), 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
 
     const x0 = Math.round(camX);
+    const y0 = Math.round(camY);
+    // From here on, y is a position in the level.
+    ctx.save();
+    ctx.translate(0, -y0);
+    if (this.backCanvas) {
+      ctx.drawImage(this.backCanvas, x0, y0, VIEW_W, VIEW_H, 0, y0, VIEW_W, VIEW_H);
+    }
     for (const d of g.decor) {
       this.drawDecor(ctx, d, x0, frame);
     }
@@ -89,7 +97,7 @@ export class Renderer {
       const n = Math.floor(frame / 8) % s.n;
       ctx.drawImage(s.canvas, n * s.w, 0, s.w, s.h, e.x - 16 - x0, e.y - 28, s.w, s.h);
     }
-    ctx.drawImage(this.terrainCanvas, x0, 0, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+    ctx.drawImage(this.terrainCanvas, x0, y0, VIEW_W, VIEW_H, 0, y0, VIEW_W, VIEW_H);
     for (const e of g.entrances) {
       const s = this.sprites.hatch;
       const n = g.hatchFrame();
@@ -129,6 +137,7 @@ export class Renderer {
     if (hover) {
       this.drawSelection(ctx, hover.x - x0, hover.y, frame);
     }
+    ctx.restore();
     if (showCursor) {
       this.drawCursor(ctx, showCursor.x, showCursor.y, hover != null);
     }
@@ -407,10 +416,18 @@ export class Renderer {
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1;
     const vw = Math.max(4, Math.round(VIEW_W * sx));
-    ctx.strokeRect(mapX + Math.round(s.camX * sx) + 0.5, mapY + 0.5, vw - 1, mapH - 1);
+    const vh = Math.min(mapH, Math.max(4, Math.round(VIEW_H * sy)));
+    const vy = Math.min(mapH - vh, Math.round((s.camY ?? 0) * sy));
+    ctx.strokeRect(mapX + Math.round(s.camX * sx) + 0.5, mapY + vy + 0.5, vw - 1, vh - 1);
   }
 
   // #endregion
+}
+
+export function backWall(game) {
+  const c = new OffscreenCanvas(game.w, game.h);
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(game.back.buffer), game.w, game.h), 0, 0);
+  return c;
 }
 
 const FAR_DEPTH = 0.25;
