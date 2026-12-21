@@ -1,7 +1,9 @@
 import {VIEW_W, VIEW_H, SCREEN_W, TPS, SKILLS} from '../engine/constants.js';
+import {dinoAwake} from '../engine/dinos.js';
 import {hash2, noise1} from '../engine/rng.js';
 import {FW, FH, AX, AY, creatureFrame, SKILL_ICONS} from './sprites.js';
 import {drawText} from './font.js';
+import {drawDino} from './dino-sprites.js';
 
 export const PANEL = {
   statusY: 160,
@@ -97,6 +99,10 @@ export class Renderer {
       const s = this.sprites.snapper;
       const n = t.busy > 0 ? 4 + Math.min(7, Math.floor((28 - t.busy) / 3)) : Math.floor(frame / 12) % 4;
       ctx.drawImage(s.canvas, n * s.w, 0, s.w, s.h, t.x - 11 - x0, t.y - 25, s.w, s.h);
+    }
+
+    for (const d of g.dinos) {
+      drawDino(ctx, this.sprites, d, x0, frame);
     }
 
     const cr = this.sprites.creature;
@@ -392,6 +398,12 @@ export class Renderer {
       ctx.fillStyle = c.fuse > 0 ? '#ff5a3a' : '#7be05f';
       ctx.fillRect(mapX + Math.floor(c.x * sx), mapY + Math.floor((c.y - 4) * sy), 1, 1);
     }
+    ctx.fillStyle = '#ff5ad0';
+    for (const d of g.dinos) {
+      if (dinoAwake(d)) {
+        ctx.fillRect(mapX + Math.floor(d.x * sx), mapY + Math.floor((d.y - 8) * sy), 2, 2);
+      }
+    }
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1;
     const vw = Math.max(4, Math.round(VIEW_W * sx));
@@ -456,6 +468,7 @@ function makeFar(theme, name, levelW) {
       ridge(near, 150, 34, 1 / 30, 62);
       break;
     }
+    case 'volcano':
     case 'ember': {
       ctx.fillStyle = far;
       for (let x = 0; x < w; x++) {
@@ -463,9 +476,11 @@ function makeFar(theme, name, levelW) {
         const y = Math.round(60 + v * 70 + noise1(x / 12, 71) * 8);
         ctx.fillRect(x, y, 1, VIEW_H - y);
       }
-      ctx.fillStyle = 'rgba(255, 106, 26, 0.25)';
-      for (let x = 130 - 90; x < w; x += 260) {
-        ctx.fillRect(x - 6, 58, 12, 4);
+      if (name === 'ember') {
+        ctx.fillStyle = 'rgba(255, 106, 26, 0.25)';
+        for (let x = 130 - 90; x < w; x += 260) {
+          ctx.fillRect(x - 6, 58, 12, 4);
+        }
       }
       ridge(near, 152, 18, 1 / 25, 72);
       break;

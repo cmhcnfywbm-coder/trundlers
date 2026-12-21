@@ -1,6 +1,8 @@
 // Procedural pixel art. Every sprite is drawn here in code, frame by frame,
 // into atlases at startup.
 
+import {buildDinoSprites} from './dino-sprites.js';
+
 export const FW = 20;
 export const FH = 26;
 // The foot pixel within a creature frame. It sits at the creature's (x, y).
@@ -611,6 +613,40 @@ function shroomFrame(seed) {
   return f;
 }
 
+function fernFrame(seed) {
+  const f = new Frame(24, 18);
+  for (const [lean, len] of [[-1, 11], [-0.45, 14], [0.1, 15], [0.6, 13], [1, 10]]) {
+    for (let i = 0; i < len; i++) {
+      const x = Math.round(12 + lean * i * 0.95);
+      const y = Math.round(17 - i + (lean * lean * i * i) / 22);
+      f.set(x, y, OBJ.vineDark);
+      if (i > 2 && i % 2 === seed % 2) {
+        f.set(x - 1, y, OBJ.vine);
+        f.set(x + 1, y, '#6cc24a');
+        f.set(x + 1, y - 1, OBJ.vine);
+      }
+    }
+  }
+  return f;
+}
+
+function bonesFrame() {
+  const f = new Frame(24, 18);
+  const [bone, shade] = ['#e9dfc4', '#a89b7c'];
+  f.line(3, 9, 16, 8, bone);
+  for (let k = 0; k < 4; k++) {
+    f.line(5 + k * 3, 9, 4 + k * 3, 16, k % 2 ? shade : bone);
+  }
+  f.disc(18, 13, 3, bone, shade);
+  f.set(19, 12, OUTLINE_EYE);
+  f.line(20, 15, 23, 15, bone);
+  f.set(21, 16, shade);
+  f.set(23, 16, shade);
+  return f;
+}
+
+const OUTLINE_EYE = '#1a0f1f';
+
 // #endregion
 
 export function buildSprites() {
@@ -628,6 +664,9 @@ export function buildSprites() {
     snapper: single(snapperFrames()),
     torch: single(torchFrames()),
     crystal: single([crystalFrame(0), crystalFrame(1), crystalFrame(2)]),
+    fern: single([fernFrame(0), fernFrame(1)]),
+    bones: single([bonesFrame()]),
+    dinos: buildDinoSprites(),
     shroom: single([shroomFrame(0), shroomFrame(1), shroomFrame(2)]),
   };
 }

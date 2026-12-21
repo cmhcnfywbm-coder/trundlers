@@ -6,6 +6,7 @@
 
 import {LEVELS} from '../src/levels/index.js';
 import {Game} from '../src/engine/game.js';
+import {DINO_TYPES} from '../src/engine/dinos.js';
 import {runSolution} from './solve.mjs';
 import {writePng} from './png.mjs';
 
@@ -86,6 +87,10 @@ for (const e of game.exits) {
     put(e.x - 3, e.y + dy, 0, 255, 0);
     put(e.x + 3, e.y + dy, 0, 255, 0);
   }
+}
+for (const d of game.dinos) {
+  for (let x = d.x0; x <= d.x1; x++) put(x, d.y, 255, 0, 255);
+  for (let y = 0; y < DINO_TYPES[d.type].tall; y++) put(d.x, d.y - y, 255, 0, 255);
 }
 for (const t of game.traps) {
   for (let dx = -4; dx <= 4; dx++) put(t.x + dx, t.y, 255, 0, 255);

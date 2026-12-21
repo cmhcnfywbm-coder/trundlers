@@ -302,6 +302,14 @@ export const THEMES = {
     water: {deep: '#0f4a6b', surface: '#6cc6ea', foam: '#ffffff'},
     music: 3,
   },
+  volcano: {
+    sky: ['#170a24', '#4a1430', '#8a2f1c'],
+    embers: true,
+    brick: hex('#ffd9a0'),
+    water: {deep: '#8f1d05', surface: '#ff6a1a', foam: '#ffd34a'},
+    lava: true,
+    music: 2,
+  },
   ember: {
     sky: ['#0a0303', '#250808', '#3d0d06'],
     embers: true,

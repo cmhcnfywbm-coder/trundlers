@@ -11,6 +11,14 @@ for (const def of LEVELS) {
     assert.ok(runSolution(def, []).saved < def.need, 'doing nothing must not win');
     assert.ok(def.need <= def.count);
   });
+
+  for (const [i, steps] of (def.alternatives ?? []).entries()) {
+    test(`${def.id} ${def.name} can be won another way (${i + 1})`, () => {
+      const res = runSolution(def, steps);
+      assert.equal(res.stepsDone, res.stepsTotal, 'every step applies');
+      assert.ok(res.saved >= def.need, `saves ${res.saved} of ${def.need} needed`);
+    });
+  }
 }
 
 test('level ids are unique', () => {

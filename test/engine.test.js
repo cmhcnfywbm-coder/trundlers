@@ -83,6 +83,44 @@ test('the nuke pops everyone and ends the level', () => {
   assert.equal(res.game.lost, 5);
 });
 
+const rexAt = (x, extra = {}) => flat({dinos: [{type: 'rex', x, y: 119, x0: x, x1: x, dir: -1}], ...extra});
+
+test('a dinosaur eats one trundler at a time, so close followers slip past', () => {
+  const {res} = history(rexAt(200, {count: 2, rate: 99}), []);
+  assert.equal(res.saved, 1);
+  assert.equal(res.game.lost, 1);
+});
+
+test('a dinosaur that swallows a Popper is knocked out', () => {
+  const {res} = history(rexAt(200, {count: 4}), [{who: 0, x: 150, skill: 'pop'}, {who: 1, x: 80, skill: 'build'}]);
+  assert.equal(res.game.dinos[0].state, 'sleep');
+  assert.equal(res.saved, 3);
+});
+
+test('a pop close to a dinosaur knocks it out, and one far away does not', () => {
+  const near = history(rexAt(200), [{who: 0, x: 100, skill: 'pop'}]).res;
+  assert.equal(near.game.dinos[0].state, 'sleep');
+  const far = history(rexAt(200), [{who: 0, x: 70, skill: 'pop'}]).res;
+  assert.equal(far.game.dinos[0].state, 'walk');
+});
+
+test('a dinosaur walks into a hole and sinks in the lava below', () => {
+  const def = flat({
+    count: 2,
+    exits: [{x: 10, y: 109}],
+    terrain: [{rect: [0, 110, 640, 8], m: 'basalt'}],
+    hazards: [{type: 'lava', x: 0, y: 146, w: 640, h: 14}],
+    dinos: [{type: 'rex', x: 200, y: 109, x0: 90, x1: 300, dir: -1}],
+  });
+  const {res} = history(def, [{who: 1, x: 40, skill: 'stop'}, {who: 0, x: 120, skill: 'dig'}, {tick: 160, who: 1, skill: 'pop'}]);
+  assert.ok(['sink', 'gone'].includes(res.game.dinos[0].state));
+});
+
+test('a tunnel under a dinosaur is safe', () => {
+  const {res} = history(rexAt(200, {exits: [{x: 420, y: 139}]}), [{who: 0, x: 120, skill: 'dig'}, {who: 0, minY: 139, skill: 'tunnel'}]);
+  assert.equal(res.saved, 1);
+});
+
 test('release rate maps to arrival gaps', () => {
   assert.equal(releaseInterval(99), 4);
   assert.equal(releaseInterval(1), 53);

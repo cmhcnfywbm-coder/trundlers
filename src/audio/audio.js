@@ -208,6 +208,19 @@ export class Audio {
         this.noise(t, 0.08, 0.6, {freq: 2500, q: 1.5});
         this.osc('square', 300, t + 0.02, 0.15, 0.25, {to: 90});
         break;
+      case 'chomp':
+        this.osc('sawtooth', 110, t, 0.22, 0.25, {to: 55});
+        this.noise(t + 0.02, 0.07, 0.5, {freq: 1400, q: 1.5});
+        this.noise(t + 0.22, 0.07, 0.35, {freq: 1000, q: 1.5});
+        break;
+      case 'dinodown':
+        this.osc('sawtooth', 240, t, 0.6, 0.22, {to: 50});
+        [880, 1175, 988].forEach((f, i) => this.osc('triangle', f, t + 0.45 + i * 0.09, 0.09, 0.12));
+        break;
+      case 'sizzle':
+        this.osc('sawtooth', 320, t, 0.5, 0.2, {to: 60});
+        this.noise(t + 0.1, 0.8, 0.3, {freq: 5000, to: 900, q: 1});
+        break;
       case 'glide':
         this.noise(t, 0.3, 0.2, {freq: 800, to: 3000, q: 2});
         break;

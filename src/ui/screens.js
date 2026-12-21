@@ -2,6 +2,7 @@ import {SCREEN_W, SCREEN_H, VIEW_W, VIEW_H, TICK_MS, SKILLS, SKILL_NAMES, SKILL_
 import {Game, creatureLabel} from '../engine/game.js';
 import {Renderer, PANEL, BUTTONS} from '../render/renderer.js';
 import {FW, FH, AX, AY, SKILL_ICONS} from '../render/sprites.js';
+import {drawDino} from '../render/dino-sprites.js';
 import {drawText, drawOutlined, textWidth, wrap} from '../render/font.js';
 import {RATINGS} from '../levels/index.js';
 import {TITLE_SONG} from '../audio/songs.js';
@@ -197,12 +198,12 @@ export class SelectScreen extends MenuScreen {
     const app = this.app;
     this.buttons = [];
     RATINGS.forEach((r, i) => {
-      const b = new Button(r.name.toUpperCase(), 6 + i * 62, 22, () => {
+      const b = new Button(r.name.toUpperCase(), 5 + i * 52, 22, () => {
         this.rating = i;
         app.settings.rating = i;
         app.saveSettings();
         this.build();
-      }, {w: 58, align: 'left'});
+      }, {w: 50, align: 'left'});
       b.tab = i;
       this.buttons.push(b);
     });
@@ -284,8 +285,8 @@ export class BriefScreen extends MenuScreen {
     const pw = this.preview.width;
     const ph = this.preview.height;
     this.previewH = Math.min(64, Math.round((ph * 304) / pw));
-    // The stats take four rows under the preview, and the hint goes below them.
-    this.hintY = 40 + this.previewH + 8 + 40;
+    // The stats take two rows under the preview, and the hint goes below them.
+    this.hintY = 40 + this.previewH + 8 + 20;
     this.buttons = [
       new Button('BACK', 80, 182, () => app.go(new SelectScreen(app)), {w: 70}),
       new Button("LET'S GO!", 240, 182, () => this.start(), {w: 90}),
@@ -348,11 +349,12 @@ export class BriefScreen extends MenuScreen {
       ['RELEASE RATE', `${d.rate}`],
       ['TIME', `${d.time} MINUTE${d.time === 1 ? '' : 'S'}`],
     ];
-    for (const [k, v] of lines) {
-      drawText(ctx, k, 150, y, '#8f97b8', {align: 'right'});
-      drawText(ctx, v, 162, y, '#f4ead0');
-      y += 10;
+    for (const [i, [k, v]] of lines.entries()) {
+      const x = i % 2 ? 236 : 88;
+      drawText(ctx, k, x, y + (i >> 1) * 10, '#8f97b8', {align: 'right'});
+      drawText(ctx, v, x + 8, y + (i >> 1) * 10, '#f4ead0');
     }
+    y += 20;
     if (this.hintButton) {
       y += 15;
     } else if (d.hint) {
@@ -412,6 +414,9 @@ function levelPreview(game, sprites) {
   for (const tr of game.traps) {
     const s = sprites.snapper;
     ctx.drawImage(s.canvas, 0, 0, s.w, s.h, tr.x - 11, tr.y - 25, s.w, s.h);
+  }
+  for (const d of game.dinos) {
+    drawDino(ctx, sprites, d, 0, 0);
   }
   return c;
 }
@@ -847,7 +852,7 @@ export class ResultScreen extends MenuScreen {
 
 // #region Help
 
-const HELP_PAGES = 3;
+const HELP_PAGES = 4;
 
 // #region Move progress
 
@@ -1019,6 +1024,28 @@ export class HelpScreen extends MenuScreen {
         drawSkillIcon(ctx, this.app.sprites, sk, 20, y + 17);
         drawText(ctx, `${i + 1} ${SKILL_NAMES[sk]}`, 36, y + 2, '#ffd34a');
         drawText(ctx, SKILL_HELP[sk], 36, y + 10, '#f4ead0');
+      });
+    } else if (this.page === 2) {
+      drawText(ctx, 'DINOSAURS', cx, 8, '#ffd34a', {align: 'center', scale: 2, shadow: '#000'});
+      const tips = [
+        'They eat any trundler they can reach, one at a time. While one chews, others can slip past.',
+        'Pop next to one, or let it swallow a Popper, and it is out cold for good.',
+        'They walk straight into holes. Dig one over lava!',
+        'Tunnel underneath and they will never notice you. Building high works too, but watch out for pterodactyls!',
+      ];
+      let y = 32;
+      for (const tip of tips) {
+        for (const line of wrap(tip, 290)) {
+          drawText(ctx, line, 16, y, '#f4ead0');
+          y += 10;
+        }
+        y += 4;
+      }
+      const f = this.app.frame;
+      ['rex', 'raptor', 'ptero'].forEach((type, i) => {
+        const x = 80 + i * 80;
+        drawDino(ctx, this.app.sprites, {type, x, y: type === 'ptero' ? 150 : 162, dir: 1, state: 'walk', wait: 0, bomb: 0, frame: f}, 0, f);
+        drawText(ctx, ['REX', 'RAPTOR', 'PTERODACTYL'][i], x, 169, '#ffd34a', {align: 'center'});
       });
     } else {
       drawText(ctx, 'CONTROLS', cx, 8, '#ffd34a', {align: 'center', scale: 2, shadow: '#000'});

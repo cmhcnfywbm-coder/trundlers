@@ -14,6 +14,7 @@ import {
 } from './constants.js';
 import {buildLevel} from './level-build.js';
 import {mulberry32} from './rng.js';
+import {makeDino, stepDino, popNearDinos} from './dinos.js';
 
 // States in which a creature stands on the ground doing something, and so may
 // be given a new job.
@@ -51,6 +52,7 @@ export class Game {
     this.exits = def.exits.map(e => ({x: e.x, y: e.y}));
     this.hazards = (def.hazards ?? []).map(z => ({type: z.type, x: z.x, y: z.y, w: z.w, h: z.h}));
     this.traps = (def.traps ?? []).map(t => ({type: t.type ?? 'snapper', x: t.x, y: t.y, busy: 0}));
+    this.dinos = (def.dinos ?? []).map(makeDino);
     this.decor = def.decor ?? [];
 
     this.skills = {};
@@ -212,6 +214,9 @@ export class Game {
       if (c.alive) {
         this.update(c);
       }
+    }
+    for (const d of this.dinos) {
+      stepDino(this, d);
     }
     for (const t of this.traps) {
       if (t.busy > 0) {
@@ -734,6 +739,7 @@ export class Game {
       });
     }
     this.emit('pop', cx, cy);
+    popNearDinos(this, cx, cy);
     this.remove(c, 'lost');
     c.state = 'gone';
   }

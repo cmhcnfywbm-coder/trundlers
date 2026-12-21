@@ -15,14 +15,15 @@ There are eight jobs: Climber, Glider, Popper, Stopper, Builder, Tunneler, Delve
 - Arrow keys, `A` and `D`, the screen edges, a right-drag, a finger drag or the mini map scroll the view.
 - `Esc` opens the menu to restart or give up.
 
-There are 40 levels across five ratings: Breezy, Knotty, Gnarly, Havoc and Quest. Quest levels are long journeys, each needing most of the eight jobs. Clearing a level unlocks the next in its rating, and the first level of every rating is open from the start. Progress is saved in the browser. Add `?all` to the URL to unlock every level.
+There are 46 levels across six ratings: Breezy, Knotty, Gnarly, Havoc, Quest and Dino. Quest levels are long journeys, each needing most of the eight jobs. Dino levels are islands in a sea of lava, prowled by dinosaurs that eat trundlers, with plenty of every job and more than one way to win. Clearing a level unlocks the next in its rating, and the first level of every rating is open from the start. Progress is saved in the browser. Add `?all` to the URL to unlock every level.
 
 ## Development
 
 - `npm start` serves the game at http://localhost:8000.
 - `npm test` runs the engine tests and proves every level can be won.
 - `src/engine/` is the simulation. It has no DOM dependencies, so the tools and tests run it in Node, and it is deterministic, so a scripted solution always replays the same way.
-- `src/levels/` holds the levels. Each is a list of terrain shapes plus a `solution`: the job assignments that win it.
+- `src/levels/` holds the levels. Each is a list of terrain shapes plus a `solution`: the job assignments that win it. A level may also list `alternatives`, other solutions that the tests replay too.
+- `src/engine/dinos.js` is how dinosaurs behave. A level places them with `dinos: [{type, x, y, x0, x1, dir}]`, where `type` is `rex`, `raptor` or `ptero`.
 - `src/render/`, `src/ui/` and `src/audio/` draw the game, run the screens and make the sound.
 - `sw.js` caches the game for offline play. Add any new file to its `FILES` list.
 
