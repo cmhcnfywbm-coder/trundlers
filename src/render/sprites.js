@@ -2,6 +2,7 @@
 // into atlases at startup.
 
 import {buildDinoSprites} from './dino-sprites.js';
+import {buildLockSprites, buildReliefs} from './lock-sprites.js';
 
 export const FW = 20;
 export const FH = 26;
@@ -667,6 +668,8 @@ export function buildSprites() {
     fern: single([fernFrame(0), fernFrame(1)]),
     bones: single([bonesFrame()]),
     dinos: buildDinoSprites(),
+    locks: buildLockSprites(),
+    ...buildReliefs(),
     shroom: single([shroomFrame(0), shroomFrame(1), shroomFrame(2)]),
   };
 }

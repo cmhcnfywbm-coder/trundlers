@@ -221,6 +221,21 @@ export class Audio {
         this.osc('sawtooth', 320, t, 0.5, 0.2, {to: 60});
         this.noise(t + 0.1, 0.8, 0.3, {freq: 5000, to: 900, q: 1});
         break;
+      case 'key':
+        [698, 1047, 1397].forEach((f, i) => this.osc('triangle', f, t + i * 0.05, 0.22, 0.22));
+        break;
+      case 'keyback':
+        this.osc('triangle', 1047, t, 0.3, 0.16, {to: 440});
+        break;
+      case 'plate':
+        this.osc('square', 140, t, 0.09, 0.3, {to: 80});
+        this.noise(t, 0.05, 0.4, {freq: 900, q: 2});
+        break;
+      case 'gate':
+        this.noise(t, 0.7, 0.5, {freq: 180, to: 420, type: 'lowpass', q: 1});
+        this.osc('sawtooth', 58, t, 0.6, 0.18, {to: 84});
+        [349, 523].forEach((f, i) => this.osc(0.25, f, t + 0.55 + i * 0.03, 0.4, 0.13));
+        break;
       case 'glide':
         this.noise(t, 0.3, 0.2, {freq: 800, to: 3000, q: 2});
         break;

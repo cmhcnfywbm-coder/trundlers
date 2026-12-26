@@ -5,6 +5,7 @@ import {HAVOC} from './havoc.js';
 import {QUEST} from './quest.js';
 import {DINO} from './dino.js';
 import {DEEP} from './deep.js';
+import {RELIC} from './relic.js';
 
 export const RATINGS = [
   {id: 'breezy', name: 'Breezy', levels: BREEZY},
@@ -14,6 +15,7 @@ export const RATINGS = [
   {id: 'quest', name: 'Quest', levels: QUEST},
   {id: 'dino', name: 'Dino', levels: DINO},
   {id: 'deep', name: 'Deep', levels: DEEP},
+  {id: 'relic', name: 'Relic', levels: RELIC},
 ];
 
 export const LEVELS = RATINGS.flatMap(r => r.levels.map((l, i) => ({...l, rating: r.id, number: i + 1})));

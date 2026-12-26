@@ -121,6 +121,37 @@ test('a tunnel under a dinosaur is safe', () => {
   assert.equal(res.saved, 1);
 });
 
+const gated = extra => flat({count: 3, gates: [{lock: 'sun', x: 200, y: 60, w: 12, h: 60}], ...extra});
+
+test('a gate stays shut, and nothing gets through it, without its key', () => {
+  const {res} = history(gated({keys: [{lock: 'moon', x: 100, y: 119}], time: 1}), [{who: 0, x: 194, skill: 'tunnel'}]);
+  assert.equal(res.saved, 0);
+  assert.equal(res.game.gates[0].open, false);
+  assert.ok(res.game.solid(200, 119));
+});
+
+test('whoever carries the matching key opens the gate for everyone', () => {
+  const {res} = history(gated({keys: [{lock: 'sun', x: 100, y: 119}]}), []);
+  assert.equal(res.game.gates[0].open, true);
+  assert.equal(res.game.keys[0].used, true);
+  assert.equal(res.saved, 3);
+});
+
+test('a key goes back where it was found if its carrier is lost', () => {
+  const {res} = history(gated({keys: [{lock: 'sun', x: 100, y: 119}]}), [{who: 0, x: 60, skill: 'pop'}, {who: 1, x: 70, skill: 'stop'}, {tick: 260, who: 1, skill: 'pop'}, {who: 2, x: 40, skill: 'stop'}]);
+  const [key] = res.game.keys;
+  assert.equal(key.holder, null);
+  assert.equal(key.used, false);
+  assert.deepEqual([key.x, key.y], [100, 119]);
+});
+
+test('one footstep on a plate opens every gate with its emblem', () => {
+  const def = flat({count: 3, plates: [{lock: 'leaf', x: 120, y: 119}], gates: [{lock: 'leaf', x: 200, y: 60, w: 12, h: 60}, {lock: 'leaf', x: 240, y: 60, w: 12, h: 60}, {lock: 'star', x: 2, y: 60, w: 12, h: 60}]});
+  const {res} = history(def, []);
+  assert.deepEqual(res.game.gates.map(g => g.open), [true, true, false]);
+  assert.equal(res.saved, 3);
+});
+
 test('a tall level goes on below the first screen', () => {
   const def = flat({height: 320, terrain: [{rect: [0, 300, 640, 20], m: 'earth'}], entrances: [{x: 30, y: 250}], exits: [{x: 200, y: 299}]});
   const {res} = history(def, []);

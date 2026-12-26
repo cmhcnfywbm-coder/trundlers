@@ -92,6 +92,9 @@ for (const d of game.dinos) {
   for (let x = d.x0; x <= d.x1; x++) put(x, d.y, 255, 0, 255);
   for (let y = 0; y < DINO_TYPES[d.type].tall; y++) put(d.x, d.y - y, 255, 0, 255);
 }
+for (const k of [...game.keys, ...game.plates]) {
+  for (let dy = -6; dy <= 0; dy++) for (let dx = -3; dx <= 3; dx++) put(k.x + dx, k.y + dy, 255, 220, 90);
+}
 for (const t of game.traps) {
   for (let dx = -4; dx <= 4; dx++) put(t.x + dx, t.y, 255, 0, 255);
 }

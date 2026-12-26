@@ -4,6 +4,8 @@ import {hash2, noise1} from '../engine/rng.js';
 import {FW, FH, AX, AY, creatureFrame, SKILL_ICONS} from './sprites.js';
 import {drawText} from './font.js';
 import {drawDino} from './dino-sprites.js';
+import {drawKeys, drawPlates} from './lock-sprites.js';
+import {LOCKS} from '../engine/locks.js';
 
 export const PANEL = {
   statusY: 160,
@@ -98,6 +100,7 @@ export class Renderer {
       ctx.drawImage(s.canvas, n * s.w, 0, s.w, s.h, e.x - 16 - x0, e.y - 28, s.w, s.h);
     }
     ctx.drawImage(this.terrainCanvas, x0, y0, VIEW_W, VIEW_H, 0, y0, VIEW_W, VIEW_H);
+    drawPlates(ctx, this.sprites, g, x0, frame);
     for (const e of g.entrances) {
       const s = this.sprites.hatch;
       const n = g.hatchFrame();
@@ -126,6 +129,8 @@ export class Renderer {
         drawText(ctx, digit, sx - 1, c.y - 18, '#fff', {small: true, shadow: '#000'});
       }
     }
+
+    drawKeys(ctx, this.sprites, g, x0, frame);
 
     for (const z of g.hazards) {
       this.drawHazard(ctx, z, x0, frame);
@@ -407,6 +412,18 @@ export class Renderer {
       ctx.fillStyle = c.fuse > 0 ? '#ff5a3a' : '#7be05f';
       ctx.fillRect(mapX + Math.floor(c.x * sx), mapY + Math.floor((c.y - 4) * sy), 1, 1);
     }
+    if (s.frame % 40 < 28) {
+      for (const k of [...g.keys.filter(k => !k.used), ...g.plates.filter(p => !p.down)]) {
+        ctx.fillStyle = LOCKS[k.lock].light;
+        ctx.fillRect(mapX + Math.floor(k.x * sx) - 1, mapY + Math.floor((k.y - 6) * sy), 2, 2);
+      }
+    }
+    for (const gate of g.gates) {
+      if (!gate.open) {
+        ctx.fillStyle = LOCKS[gate.lock].main;
+        ctx.fillRect(mapX + Math.floor(gate.x * sx), mapY + Math.floor(gate.y * sy), Math.max(2, Math.round(gate.w * sx)), Math.max(2, Math.round(gate.h * sy)));
+      }
+    }
     ctx.fillStyle = '#ff5ad0';
     for (const d of g.dinos) {
       if (dinoAwake(d)) {
@@ -465,6 +482,7 @@ function makeFar(theme, name, levelW) {
       ridge(near, 150, 40, 1 / 23, 43);
       break;
     }
+    case 'relic':
     case 'ruins': {
       ridge(far, 130, 26, 1 / 70, 51);
       ctx.fillStyle = near;

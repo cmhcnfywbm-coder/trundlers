@@ -69,6 +69,13 @@ const C = {
   shroomSpot: hex('#ffe9ef'),
   stem: hex('#e8d9c0'),
   stemShade: hex('#bfae94'),
+  marbleDark: hex('#5f7370'),
+  marbleLight: hex('#b9c4b4'),
+  marbleSeam: hex('#33433f'),
+  slateDark: hex('#2b3358'),
+  slateLight: hex('#5f6ba0'),
+  slateSeam: hex('#171b36'),
+  brass: hex('#d9a441'),
   gold: hex('#f2c14e'),
   goldDark: hex('#a8741c'),
 };
@@ -251,6 +258,66 @@ export const MATERIALS = {
     },
   },
 
+  // Big dressed blocks, gone green with age.
+  marble: {
+    color(x, y) {
+      const row = Math.floor(y / 9);
+      const off = (row & 1) * 9;
+      const col = Math.floor((x + off) / 18);
+      const bx = (x + off) % 18;
+      const by = y % 9;
+      const age = noise2(x / 16, y / 12, 121);
+      if (bx === 0 || by === 0) {
+        return mix(C.marbleSeam, C.moss, age > 0.55 ? 0.5 : 0.1);
+      }
+      let c = mix(C.marbleDark, C.marbleLight, hash2(col, row, 122) * 0.55 + noise2(x / 5, y / 4, 123) * 0.4);
+      if (by === 1 || bx === 1) {
+        c = scale(c, 1.14);
+      } else if (by === 8 || bx === 17) {
+        c = scale(c, 0.82);
+      }
+      if (age > 0.7) {
+        c = mix(c, C.moss, (age - 0.7) * 2.2);
+      }
+      return c;
+    },
+    top: {
+      depth: x => 1 + Math.floor(hash2(x, 0, 124) * 2.6),
+      color(x, y, d) {
+        return mix(C.grassLight, C.moss, 0.3 + d * 0.3 + hash2(x, y, 125) * 0.3);
+      },
+    },
+  },
+
+  // Night-blue masonry set with brass studs, some of them picked out as stars.
+  slate: {
+    color(x, y) {
+      const bx = ((x % 24) + 24) % 24;
+      const by = y % 12;
+      const col = Math.floor(x / 24);
+      const row = Math.floor(y / 12);
+      if (bx === 0 || by === 0) {
+        return C.slateSeam;
+      }
+      if (hash2(col, row, 131) < 0.3 && Math.abs(bx - 12) + Math.abs(by - 6) <= 2) {
+        return Math.abs(bx - 12) + Math.abs(by - 6) === 0 ? [255, 246, 214] : C.brass;
+      }
+      let c = mix(C.slateDark, C.slateLight, hash2(col, row, 132) * 0.4 + noise2(x / 7, y / 5, 133) * 0.4);
+      if (by === 1) {
+        c = scale(c, 1.2);
+      } else if (by === 11) {
+        c = scale(c, 0.8);
+      }
+      return c;
+    },
+    top: {
+      depth: () => 2,
+      color(x, y, d) {
+        return d === 0 ? mix(C.brass, [255, 236, 180], hash2(x, y, 134) * 0.5) : scale(C.brass, 0.6);
+      },
+    },
+  },
+
   steel: {
     steel: true,
     color(x, y) {
@@ -310,6 +377,22 @@ export const THEMES = {
     lava: true,
     cave: [150, 50, 30],
     music: 2,
+  },
+  relic: {
+    sky: ['#07141a', '#12343a', '#2c5a4c'],
+    motes: '#bdf07a',
+    brick: hex('#f3dc9a'),
+    water: {deep: '#14505a', surface: '#4cc0b4', foam: '#dcfff0'},
+    cave: [70, 120, 96],
+    music: 6,
+  },
+  observatory: {
+    sky: ['#060718', '#15163f', '#33265f'],
+    stars: true,
+    brick: hex('#ffd98a'),
+    water: {deep: '#1b2a78', surface: '#5a82f0', foam: '#dfe8ff'},
+    cave: [70, 74, 160],
+    music: 6,
   },
   ember: {
     sky: ['#0a0303', '#250808', '#3d0d06'],

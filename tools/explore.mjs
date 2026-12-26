@@ -31,6 +31,7 @@ if (!def) {
 const without = opt('without', '').split(',').filter(Boolean);
 const level = {...def, skills: {...def.skills, ...Object.fromEntries(without.map(s => [s, 0]))}};
 const chambers = def.terrain.filter(o => o.erase && o.rect && o.rect[2] > 50).map(o => o.rect);
+const chamberAt = (px, py) => chambers.findIndex(([x, y, w, h]) => px >= x && px < x + w && py >= y && py < y + h + 2);
 const JOBS = new Set(['walk', 'shrug', 'tunnel', 'delve', 'dig', 'build']);
 
 // The jobs worth giving a creature where it stands.
@@ -69,6 +70,9 @@ function copy({g, steps, seen}) {
   n.creatures = g.creatures.map(c => ({...c}));
   n.dinos = g.dinos.map(d => ({...d}));
   n.traps = g.traps.map(t => ({...t}));
+  n.keys = g.keys.map(k => ({...k}));
+  n.plates = g.plates.map(p => ({...p}));
+  n.gates = g.gates.map(o => ({...o}));
   n.skills = {...g.skills};
   n.events = [];
   n.particles = [];
@@ -78,15 +82,24 @@ function copy({g, steps, seen}) {
 // Where most of the crowd is, and the chambers they came through.
 function keyOf({g, seen}) {
   const n = new Map();
+  // Which gates are open, and which chamber each key has been carried to.
+  const locks = g.gates.map(o => (o.open ? 1 : 0)).join('') + g.keys.map(k => (k.used ? 'u' : k.holder == null ? '-' : `@${chamberAt(k.x, k.y)}`)).join('');
   for (const c of g.creatures) {
     if (!c.alive || c.state === 'stop') continue;
-    const here = chambers.findIndex(([x, y, w, h]) => c.x >= x && c.x < x + w && c.y >= y && c.y < y + h + 2);
+    const here = chamberAt(c.x, c.y);
     if (here < 0) continue;
     // Long chambers count as several places.
-    const k = `${here}|${Math.floor(c.x / 90)}|${[...(seen.get(c.id) ?? [])].sort((a, b) => a - b).join('-')}`;
+    const k = `${here}|${Math.floor(c.x / 90)}|${[...(seen.get(c.id) ?? [])].sort((a, b) => a - b).join('-')}|${locks}`;
     n.set(k, (n.get(k) ?? 0) + 1);
   }
   return [...n].filter(([, v]) => v >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
+}
+
+// Keys picked up and plates pressed at some point in some play.
+const touched = new Set();
+function noteLocks(g) {
+  g.keys.forEach((k, i) => k.holder != null && touched.add(`${k.lock} key ${i}`));
+  g.plates.forEach((p, i) => p.down && touched.add(`${p.lock} plate ${i}`));
 }
 
 function playOn(s, rng) {
@@ -111,7 +124,10 @@ function playOn(s, rng) {
     }
     g.step();
     g.events.length = 0;
-    if (g.tick % 8 === 0) mark(g, seen);
+    if (g.tick % 8 === 0) {
+      mark(g, seen);
+      noteLocks(g);
+    }
     if (g.alive + g.saved + (g.count - g.released) < g.need) return false;
   }
   return true;
@@ -120,7 +136,7 @@ function playOn(s, rng) {
 function mark(g, seen) {
   for (const c of g.creatures) {
     if (!c.alive || c.state !== 'walk') continue;
-    const i = chambers.findIndex(([x, y, w, h]) => c.x >= x && c.x < x + w && c.y >= y && c.y < y + h + 2);
+    const i = chamberAt(c.x, c.y);
     if (i >= 0) {
       if (!seen.has(c.id)) seen.set(c.id, new Set());
       seen.get(c.id).add(i);
@@ -149,7 +165,7 @@ function prune(steps) {
   }
   const seen = new Map();
   const res = runSolution(level, best, {trace: g => g.tick % 8 === 0 && mark(g, seen)});
-  return {steps: best, saved: res.saved, route: routeOf(res.game, seen), jobs: [...new Set(best.map(s => s.skill))].sort()};
+  return {steps: best, saved: res.saved, route: routeOf(res.game, seen), jobs: [...new Set(best.map(s => s.skill))].sort(), shut: res.game.gates.filter(o => !o.open).map(o => o.lock)};
 }
 
 const routes = new Map();
@@ -158,7 +174,7 @@ first.g.terrain.color = SHARED;
 const saves = new Map([['start', {s: first, tries: 0, worth: 0}]]);
 const rng = mulberry32(Number(opt('seed', 1)) * 7919);
 const secs = Number(opt('secs', 60));
-const worth = s => s.g.alive + s.g.saved + (s.g.count - s.g.released) - s.steps.length * 0.7 - s.g.tick / 1500;
+const worth = s => s.g.alive + s.g.saved + (s.g.count - s.g.released) - s.steps.length * 0.7 - s.g.tick / 1500 + s.g.gates.filter(o => o.open).length * 3;
 let plays = 0;
 let wins = 0;
 for (const end = Date.now() + secs * 1000; Date.now() < end; plays++) {
@@ -201,7 +217,9 @@ const all = [...routes.values()].filter(r => !r.dupe).sort((a, b) => a.steps.len
 const reached = new Set([...saves.keys()].map(k => k.split('|')[0]).filter(k => k !== 'start'));
 const missed = chambers.map((_, i) => String(i)).filter(i => !reached.has(i));
 console.log(`${def.id} ${def.name}${without.length ? ` without ${without}` : ''}: ${plays} plays, ${wins} wins by ${all.length} routes, shortest ${all[0]?.steps.length ?? '-'} jobs, fewest kinds ${all.length ? Math.min(...all.map(r => r.jobs.length)) : '-'}, chambers never reached: ${missed.join(' ') || 'none'}`);
+const locks = [...first.g.keys.map((k, i) => `${k.lock} key ${i}`), ...first.g.plates.map((p, i) => `${p.lock} plate ${i}`)];
+if (locks.length) console.log(`  keys and plates never reached: ${locks.filter(l => !touched.has(l)).join(', ') || 'none'}`);
 for (const r of all.slice(0, Number(opt('show', 6)))) {
-  console.log(`  ${String(r.steps.length).padStart(2)} jobs, saves ${r.saved}: ${r.steps.map(s => s.skill).join(' ')}   [${r.route}]`);
+  console.log(`  ${String(r.steps.length).padStart(2)} jobs, saves ${r.saved}: ${r.steps.map(s => s.skill).join(' ')}   [${r.route}]${r.shut?.length ? ` leaving shut: ${r.shut.join(' ')}` : ''}`);
 }
 if (opt('json')) writeFileSync(opt('json'), JSON.stringify(all));

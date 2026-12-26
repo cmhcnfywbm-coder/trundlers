@@ -15,7 +15,7 @@ There are eight jobs: Climber, Glider, Popper, Stopper, Builder, Tunneler, Delve
 - Arrow keys, `A` and `D`, the screen edges, a right-drag, a finger drag or the mini map scroll the view.
 - `Esc` opens the menu to restart or give up.
 
-There are 52 levels across seven ratings: Breezy, Knotty, Gnarly, Havoc, Quest, Dino and Deep. Quest levels are long journeys, each needing most of the eight jobs. Dino levels are islands in a sea of lava, prowled by dinosaurs that eat trundlers, with plenty of every job and more than one way to win. Deep levels are caves several screens tall, a honeycomb of chambers with many routes from the top left to the bottom right. Clearing a level unlocks the next in its rating, and the first level of every rating is open from the start. Progress is saved in the browser. Add `?all` to the URL to unlock every level.
+There are 58 levels across eight ratings: Breezy, Knotty, Gnarly, Havoc, Quest, Dino, Deep and Relic. Quest levels are long journeys, each needing most of the eight jobs. Dino levels are islands in a sea of lava, prowled by dinosaurs that eat trundlers, with plenty of every job and more than one way to win. Deep levels are caves several screens tall, a honeycomb of chambers with many routes from the top left to the bottom right. Relic levels are old halls full of locks: keys to carry, floor plates to step on, and gates that open only for their own emblem. Clearing a level unlocks the next in its rating, and the first level of every rating is open from the start. Progress is saved in the browser. Add `?all` to the URL to unlock every level.
 
 ## Development
 
@@ -23,6 +23,7 @@ There are 52 levels across seven ratings: Breezy, Knotty, Gnarly, Havoc, Quest, 
 - `npm test` runs the engine tests and proves every level can be won.
 - `src/engine/` is the simulation. It has no DOM dependencies, so the tools and tests run it in Node, and it is deterministic, so a scripted solution always replays the same way.
 - `src/levels/` holds the levels. Each is a list of terrain shapes plus a `solution`: the job assignments that win it. A level may also list `alternatives`, other solutions that the tests replay too.
+- `src/engine/locks.js` is keys, plates and gates. A level places them with `keys: [{lock, x, y}]`, `plates: [{lock, x, y}]` and `gates: [{lock, x, y, w, h}]`, where `lock` is `sun`, `moon`, `leaf` or `star`.
 - `src/engine/dinos.js` is how dinosaurs behave. A level places them with `dinos: [{type, x, y, x0, x1, dir}]`, where `type` is `rex`, `raptor` or `ptero`.
 - `src/render/`, `src/ui/` and `src/audio/` draw the game, run the screens and make the sound.
 - `sw.js` caches the game for offline play. Add any new file to its `FILES` list.

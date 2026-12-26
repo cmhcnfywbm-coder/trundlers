@@ -3,6 +3,7 @@ import {Game, creatureLabel} from '../engine/game.js';
 import {Renderer, PANEL, BUTTONS, backWall} from '../render/renderer.js';
 import {FW, FH, AX, AY, SKILL_ICONS} from '../render/sprites.js';
 import {drawDino} from '../render/dino-sprites.js';
+import {drawKeys, drawPlates} from '../render/lock-sprites.js';
 import {drawText, drawOutlined, textWidth, wrap} from '../render/font.js';
 import {RATINGS} from '../levels/index.js';
 import {TITLE_SONG} from '../audio/songs.js';
@@ -198,12 +199,12 @@ export class SelectScreen extends MenuScreen {
     const app = this.app;
     this.buttons = [];
     RATINGS.forEach((r, i) => {
-      const b = new Button(r.name.toUpperCase(), 4 + i * 45, 22, () => {
+      const b = new Button(r.name.toUpperCase(), 1 + i * 40, 22, () => {
         this.rating = i;
         app.settings.rating = i;
         app.saveSettings();
         this.build();
-      }, {w: 43, align: 'left'});
+      }, {w: 38, align: 'left'});
       b.tab = i;
       this.buttons.push(b);
     });
@@ -427,6 +428,8 @@ function levelPreview(game, sprites) {
   for (const d of game.dinos) {
     drawDino(ctx, sprites, d, 0, 0);
   }
+  drawPlates(ctx, sprites, game, 0);
+  drawKeys(ctx, sprites, game, 0, 0);
   return c;
 }
 
@@ -879,7 +882,7 @@ export class ResultScreen extends MenuScreen {
 
 // #region Help
 
-const HELP_PAGES = 4;
+const HELP_PAGES = 5;
 
 // #region Move progress
 
@@ -1074,6 +1077,30 @@ export class HelpScreen extends MenuScreen {
         drawDino(ctx, this.app.sprites, {type, x, y: type === 'ptero' ? 150 : 162, dir: 1, state: 'walk', wait: 0, bomb: 0, frame: f}, 0, f);
         drawText(ctx, ['REX', 'RAPTOR', 'PTERODACTYL'][i], x, 169, '#ffd34a', {align: 'center'});
       });
+    } else if (this.page === 3) {
+      drawText(ctx, 'KEYS AND GATES', cx, 8, '#ffd34a', {align: 'center', scale: 2, shadow: '#000'});
+      const tips = [
+        'A gate opens only for its own emblem: sun, moon, leaf or star. Nothing can dig, tunnel or pop through it.',
+        'The first trundler to touch a key carries it. Lead them to the matching gate.',
+        'If the carrier is lost, or goes home, the key goes back to where it was found.',
+        'A floor plate needs just one footstep, and opens every matching gate at once.',
+      ];
+      let y = 32;
+      for (const tip of tips) {
+        for (const line of wrap(tip, 290)) {
+          drawText(ctx, line, 16, y, '#f4ead0');
+          y += 10;
+        }
+        y += 4;
+      }
+      const f = this.app.frame;
+      const s = this.app.sprites;
+      drawKeys(ctx, s, {keys: [{lock: 'sun', x: 70, y: 166, holder: null}, {lock: 'moon', x: 150, y: 166, holder: 0}]}, 0, f);
+      ctx.drawImage(s.creature.right.walk, (Math.floor(f / 4) % 8) * FW, 0, FW, FH, 150 - AX, 166 - AY, FW, FH);
+      drawPlates(ctx, s, {plates: [{lock: 'leaf', x: 232, y: 166, down: false}]}, 0, f);
+      ctx.fillStyle = '#5a6a68';
+      ctx.fillRect(40, 167, 240, 3);
+      ['KEY', 'CARRIER', 'PLATE'].forEach((t, i) => drawText(ctx, t, [70, 150, 232][i], 173, '#ffd34a', {align: 'center'}));
     } else {
       drawText(ctx, 'CONTROLS', cx, 8, '#ffd34a', {align: 'center', scale: 2, shadow: '#000'});
       const rows = [

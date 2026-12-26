@@ -105,6 +105,23 @@ export const SONGS = [
       'G5 - - - D5 - - - G5 - - - . . . .',
     ],
   },
+  {
+    name: 'Lamplight Road',
+    bpm: 112,
+    steps: 16,
+    style: 'float',
+    chords: ['F', 'F', 'C', 'C', 'Dm', 'Dm', 'Am', 'Am', 'Bb', 'Bb', 'F', 'F', 'G', 'G', 'C', 'C'],
+    melody: [
+      'C5 - - - F5 - G5 - A5 - - - G5 - F5 -',
+      'E5 - - - G5 - - - C6 - - - . . G5 -',
+      'A5 - G5 - F5 - D5 - F5 - - - A5 - - -',
+      'G5 - E5 - C5 - - - E5 - - - . . . .',
+      'D5 - F5 - Bb5 - - - A5 - G5 - F5 - - -',
+      'A5 - - - C6 - D6 - C6 - - - A5 - F5 -',
+      'G5 - - - B5 - D6 - G6 - - - D6 - B5 -',
+      'C6 - - - G5 - E5 - C5 - - - . . . .',
+    ],
+  },
 ];
 
 export const TITLE_SONG = 5;

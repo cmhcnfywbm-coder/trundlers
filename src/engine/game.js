@@ -15,6 +15,8 @@ import {
 import {buildLevel} from './level-build.js';
 import {mulberry32} from './rng.js';
 import {makeDino, stepDino, popNearDinos} from './dinos.js';
+import {makeKey, makePlate, makeGate, paintGate, stepLocks} from './locks.js';
+import {pack} from './materials.js';
 
 // States in which a creature stands on the ground doing something, and so may
 // be given a new job.
@@ -54,6 +56,12 @@ export class Game {
     this.hazards = (def.hazards ?? []).map(z => ({type: z.type, x: z.x, y: z.y, w: z.w, h: z.h}));
     this.traps = (def.traps ?? []).map(t => ({type: t.type ?? 'snapper', x: t.x, y: t.y, busy: 0}));
     this.dinos = (def.dinos ?? []).map(makeDino);
+    this.keys = (def.keys ?? []).map(makeKey);
+    this.plates = (def.plates ?? []).map(makePlate);
+    this.gates = (def.gates ?? []).map(makeGate);
+    for (const g of this.gates) {
+      paintGate(this.terrain, g, pack);
+    }
     this.decor = def.decor ?? [];
 
     this.skills = {};
@@ -219,6 +227,7 @@ export class Game {
     for (const d of this.dinos) {
       stepDino(this, d);
     }
+    stepLocks(this);
     for (const t of this.traps) {
       if (t.busy > 0) {
         t.busy--;
