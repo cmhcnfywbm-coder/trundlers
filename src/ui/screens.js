@@ -437,6 +437,10 @@ function levelPreview(game, sprites) {
 
 // #region Play
 
+// The fast-forward button steps through these and back round to normal speed.
+export const SPEEDS = [1, 4, 8];
+const SPEED_LABELS = ['', 'FAST FORWARD', 'FAST FORWARD X2'];
+
 export class PlayScreen {
   constructor(app, rating, index) {
     this.app = app;
@@ -456,7 +460,8 @@ export class PlayScreen {
     this.moveCamera(this.def.start ?? e.x - VIEW_W / 2, e.y - VIEW_H / 3);
     this.selected = SKILLS.find(s => g.skills[s] > 0) ?? SKILLS[0];
     this.paused = false;
-    this.fast = false;
+    // Which of SPEEDS the game is running at.
+    this.fast = 0;
     this.acc = 0;
     this.endTimer = 0;
     this.menu = null;
@@ -613,7 +618,7 @@ export class PlayScreen {
       this.paused = !this.paused;
       this.app.audio.play('select');
     } else if (b === 'fast') {
-      this.fast = !this.fast;
+      this.fast = (this.fast + 1) % SPEEDS.length;
       this.app.audio.play('select');
     } else if (b === 'nuke') {
       this.nukeButton();
@@ -716,7 +721,7 @@ export class PlayScreen {
     }
 
     if (!this.paused && !this.menu && !g.done) {
-      this.acc += dt * (this.fast ? 4 : 1);
+      this.acc += dt * SPEEDS[this.fast];
       let n = 0;
       while (this.acc >= TICK_MS && n < 20) {
         g.step();
@@ -770,8 +775,8 @@ export class PlayScreen {
       label = 'AGAIN TO NUKE!';
     } else if (this.paused) {
       label = 'PAUSED';
-    } else if (this.fast) {
-      label = 'FAST FORWARD';
+    } else if (this.fast > 0) {
+      label = SPEED_LABELS[this.fast];
     }
     this.renderer.drawPanel(ctx, {
       label,
@@ -1108,7 +1113,7 @@ export class HelpScreen extends MenuScreen {
         ['1 - 8', 'Choose a job'],
         ['- / +', 'Release rate down, up'],
         ['P OR SPACE', 'Pause'],
-        ['F', 'Fast forward'],
+        ['F', 'Fast forward (again: double)'],
         ['N TWICE', 'Nuke: everyone pops'],
         ['ARROWS, WASD', 'Scroll (SHIFT: faster)'],
         ['SCREEN EDGE', 'Scroll with the mouse'],

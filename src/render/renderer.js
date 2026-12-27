@@ -289,7 +289,7 @@ export class Renderer {
     const y = PANEL.buttonsY;
     const w = PANEL.buttonW;
     const h = PANEL.buttonH;
-    const active = (b === s.selected) || (b === 'pause' && s.paused) || (b === 'fast' && s.fast) || (b === 'nuke' && (s.nukeArmed || g.nuking));
+    const active = (b === s.selected) || (b === 'pause' && s.paused) || (b === 'fast' && s.fast > 0) || (b === 'nuke' && (s.nukeArmed || g.nuking));
     const pressed = s.pressed === b;
     ctx.fillStyle = active ? '#4a5a92' : UI.button;
     ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
@@ -331,10 +331,13 @@ export class Renderer {
       ctx.fillRect(cx - 4, cy - 5, 3, 11);
       ctx.fillRect(cx + 1, cy - 5, 3, 11);
     } else if (b === 'fast') {
-      ctx.fillStyle = '#fff';
-      for (const ox of [-5, 0]) {
-        for (let k = 0; k < 5; k++) {
-          ctx.fillRect(cx + ox + k, cy - 4 + k, 1, 9 - 2 * k);
+      // Two arrowheads, or three gold ones at double speed.
+      const double = s.fast > 1;
+      ctx.fillStyle = double ? UI.selected : '#fff';
+      for (const ox of double ? [-6, -2, 2] : [-5, 0]) {
+        const len = double ? 4 : 5;
+        for (let k = 0; k < len; k++) {
+          ctx.fillRect(cx + ox + k, cy - len + 1 + k, 1, 2 * len - 1 - 2 * k);
         }
       }
     } else if (b === 'nuke') {

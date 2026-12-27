@@ -11,7 +11,7 @@ Plain HTML, CSS and JavaScript with no dependencies and no build step. GitHub Pa
 There are eight jobs: Climber, Glider, Popper, Stopper, Builder, Tunneler, Delver and Digger. Pick one on the panel, then click or tap a trundler to give it the job.
 
 - `1`–`8` choose a job, `-` and `+` change the release rate.
-- `P` or `Space` pauses, `F` fast-forwards, `N` twice pops everyone.
+- `P` or `Space` pauses, `F` fast-forwards (again for double speed, and again for normal), `N` twice pops everyone.
 - Arrow keys, `A` and `D`, the screen edges, a right-drag, a finger drag or the mini map scroll the view.
 - `Esc` opens the menu to restart or give up.
 
