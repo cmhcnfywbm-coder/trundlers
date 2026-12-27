@@ -6,7 +6,7 @@
 // It keeps a saved game for every place the crowd has got to by every route so
 // far, and keeps picking one and playing on from it with semi-random choices.
 //
-//   node tools/explore.mjs <level-id> [--secs 60] [--seed 1] [--without dig,build] [--json out.json]
+//   node tools/explore.mjs <level-id> [--secs 60] [--seed 1] [--without dig,build] [--strip keys] [--json out.json]
 //
 // A route is the set of chambers (large erased rectangles) that the trundlers
 // who got home had walked through.
@@ -29,7 +29,7 @@ if (!def) {
   process.exit(2);
 }
 const without = opt('without', '').split(',').filter(Boolean);
-const level = {...def, skills: {...def.skills, ...Object.fromEntries(without.map(s => [s, 0]))}};
+const level = {...def, ...Object.fromEntries(opt('strip', '').split(',').filter(Boolean).map(k => [k, []])), skills: {...def.skills, ...Object.fromEntries(without.map(s => [s, 0]))}};
 const chambers = def.terrain.filter(o => o.erase && o.rect && o.rect[2] > 50).map(o => o.rect);
 const chamberAt = (px, py) => chambers.findIndex(([x, y, w, h]) => px >= x && px < x + w && py >= y && py < y + h + 2);
 const JOBS = new Set(['walk', 'shrug', 'tunnel', 'delve', 'dig', 'build']);
@@ -174,7 +174,7 @@ first.g.terrain.color = SHARED;
 const saves = new Map([['start', {s: first, tries: 0, worth: 0}]]);
 const rng = mulberry32(Number(opt('seed', 1)) * 7919);
 const secs = Number(opt('secs', 60));
-const worth = s => s.g.alive + s.g.saved + (s.g.count - s.g.released) - s.steps.length * 0.7 - s.g.tick / 1500 + s.g.gates.filter(o => o.open).length * 3;
+const worth = s => s.g.alive + s.g.saved + (s.g.count - s.g.released) - s.steps.length * 0.7 - s.g.tick / 1500 + s.g.gates.filter(o => o.open).length * 3 + s.g.keys.filter(k => k.used || k.holder != null).length * 3;
 let plays = 0;
 let wins = 0;
 for (const end = Date.now() + secs * 1000; Date.now() < end; plays++) {
